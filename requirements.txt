@@ -1,4 +1,6 @@
 paho-mqtt>=2.0,<3
+# desktop app (camera view)
+pillow>=10
 # detector (CPU is plenty at ~0.5 fps)
 onnxruntime>=1.20
 opencv-python>=4.10

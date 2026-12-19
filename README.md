@@ -20,9 +20,9 @@ local MQTT broker, and snapshots/recording from the built-in camera.
 Requires Python 3.11+ (developed on 3.14, installed with
 `winget install Python.Python.3.14 --scope user`).
 
-The project lives under OneDrive, so the virtual environment is kept
-**outside** it at `C:\Users\jason\.venvs\a1-watchdog` to stop OneDrive from
-syncing gigabytes of packages (PyTorch comes later).
+If the project folder is under OneDrive (or Dropbox), keep the virtual
+environment **outside** it, e.g. `$HOME\.venvs\a1-watchdog`, so the sync app
+doesn't upload hundreds of MB of packages.
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\Python\Python314\python.exe" -m venv $HOME\.venvs\a1-watchdog
@@ -33,6 +33,33 @@ copy config.example.toml config.toml   # then edit: IP, serial, access code
 
 Activate the venv (`& $HOME\.venvs\a1-watchdog\Scripts\Activate.ps1`) in each
 new terminal before running the commands below, from the project folder.
+
+### macOS / Linux
+
+The watchdog is plain Python and should run on macOS and Linux (including a
+Raspberry Pi 4/5) too. It was developed on Windows; macOS and Linux are only
+lightly tested so far, so please open an issue if something doesn't work.
+
+```bash
+python3 -m venv ~/.venvs/a1-watchdog
+source ~/.venvs/a1-watchdog/bin/activate
+pip install -r requirements.txt
+cp config.example.toml config.toml   # then edit: IP, serial, access code
+python3 -m watchdog status
+```
+
+- The desktop app needs Tk. On Debian/Ubuntu/Raspberry Pi OS:
+  `sudo apt install python3-tk`; on macOS the python.org installer includes it
+  (with Homebrew: `brew install python-tk`).
+- Desktop pop-up alerts use `osascript` on macOS (built in) and `notify-send`
+  on Linux (`sudo apt install libnotify-bin`); without it alerts still show in
+  the app and the log.
+- `tools/make-shortcuts.ps1` (desktop/Start Menu shortcuts) is Windows-only;
+  elsewhere start the app with `python3 -m watchdog app`.
+- Commands in the rest of this README are written for PowerShell; on macOS/Linux
+  use `python3` and `/` in paths.
+
+### Printer
 
 The printer must have LAN mode / Developer Mode enabled. `config.toml` holds
 the access code and is gitignored; never commit it.
@@ -105,7 +132,7 @@ python -m watchdog crop-preview some-frame.jpg   # or an existing frame
 
 Camera captures, guard logs, evidence frames and the empty-bed reference go to
 `[paths] data_dir` in config.toml (default: the project's `captures/` folder).
-On this PC it's `C:\Users\jason\a1-watchdog-data`, outside OneDrive, because
+Point it somewhere outside OneDrive/Dropbox (e.g. `C:\a1-watchdog-data`), because
 frame saving uses ~170 MB per printing hour. Paths below written as
 `captures\...` mean that folder.
 
@@ -120,7 +147,7 @@ opens). Also: Snapshot, Bed check now, Retake empty-bed reference, and manual
 Pause/Resume (each asks first). There is deliberately no Stop button, and the
 app never pauses a print on its own.
 
-Shortcuts are created by `tools\make-shortcuts.ps1` (re-run to recreate;
+On Windows, shortcuts are created by `tools\make-shortcuts.ps1` (re-run to recreate;
 delete the two "A1 Watchdog.lnk" files to remove). Closing the window while
 watching asks first. Only one copy should run at a time (the printer allows
 few camera viewers).
@@ -159,7 +186,7 @@ and both must agree, so one odd frame can't raise an alert:
 - exponentially weighted mean over ~12 frames (~25 s) >= 0.38 (warn) / 0.78 (pause level), and
 - at least 4 (warn) / 5 (pause) of the last 6 frames scoring >= 0.2.
 
-A sustained failure warns after ~4 frames (~9 s) and reaches the pause level after ~5. Alerts show a Windows notification (rate-limited to one per
+A sustained failure warns after ~4 frames (~9 s) and reaches the pause level after ~5. Alerts show a desktop notification (rate-limited to one per
 2 minutes per level) and save the raw + annotated frame under
 `captures/guard/<run>/events/`; every scored frame is logged to `scores.csv`
 and every alert to `events.jsonl`. A camera outage while printing is reported

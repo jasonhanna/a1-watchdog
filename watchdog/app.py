@@ -15,6 +15,8 @@ import json
 import logging
 import os
 import queue
+import subprocess
+import sys
 import threading
 import time
 import tkinter as tk
@@ -33,6 +35,20 @@ from .config import data_dir
 
 CAPTURES = data_dir()
 ICON = ROOT / "assets" / "a1-watchdog.ico"
+
+
+def open_path(p) -> None:
+    """Open a file or folder with the system's default app (Windows, macOS, Linux)."""
+    p = str(p)
+    try:
+        if sys.platform == "win32":
+            os.startfile(p)
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", p])
+        else:
+            subprocess.Popen(["xdg-open", p])
+    except OSError as e:
+        logging.getLogger(__name__).warning("could not open %s: %s", p, e)
 PREVIEW_W, PREVIEW_H = 576, 405
 CHART_W, CHART_H = 330, 120
 WARN, PAUSE = 0.38, 0.78
@@ -151,7 +167,7 @@ class WatchdogApp(tk.Tk):
         ttk.Button(btns, text="Snapshot", command=self._snapshot).pack(side="left")
         ttk.Button(btns, text="Bed check now", command=self._bed_check).pack(side="left", padx=4)
         ttk.Button(btns, text="Retake empty-bed reference", command=self._bed_reference).pack(side="left")
-        ttk.Button(btns, text="Open captures", command=lambda: os.startfile(CAPTURES)).pack(side="right")
+        ttk.Button(btns, text="Open captures", command=lambda: open_path(CAPTURES)).pack(side="right")
         pb = ttk.Frame(left)
         pb.pack(fill="x", pady=(6, 0))
         ttk.Label(pb, text="Manual control:", foreground="#666").pack(side="left")
@@ -408,7 +424,7 @@ class WatchdogApp(tk.Tk):
                 elif kind == "info":
                     messagebox.showinfo("A1 Watchdog", item[1])
                 elif kind == "open":
-                    os.startfile(item[1])
+                    open_path(item[1])
                 elif kind == "light_done":
                     self._light_done(item[1], item[2])
                 elif kind == "bed":
@@ -520,7 +536,7 @@ class WatchdogApp(tk.Tk):
     def _open_alert(self, _e=None):
         sel = self.alerts.curselection()
         if sel and self._alert_paths[sel[0]] and Path(self._alert_paths[sel[0]]).exists():
-            os.startfile(self._alert_paths[sel[0]])
+            open_path(self._alert_paths[sel[0]])
 
     def _add_log(self, text, level):
         self.logbox.insert("end", text + "\n", "warn" if level >= logging.WARNING else ())
@@ -548,7 +564,7 @@ class WatchdogApp(tk.Tk):
             p = CAPTURES / f"snapshot-{time.strftime('%Y%m%d-%H%M%S')}.jpg"
             p.write_bytes(jpeg)
             log.info("saved %s", p.name)
-            os.startfile(p)
+            open_path(p)
 
     def _bed_check(self):
         jpeg = self._need_frame()
@@ -605,7 +621,7 @@ class WatchdogApp(tk.Tk):
         if self._watching:
             self._want_watch = False      # restart so the guard picks up the new reference
             self.after(2500, lambda: setattr(self, "_want_watch", True))
-        os.startfile(prev)
+        open_path(prev)
 
     def _print_cmd(self, cmd: str):
         if self.printer is None:

@@ -13,6 +13,7 @@ import csv
 import json
 import logging
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -91,8 +92,16 @@ class Smoother:
 # ---------------------------------------------------------------- alerts
 
 def notify(title: str, body: str) -> None:
-    """Windows toast via PowerShell (no extra packages). Best effort, non-blocking."""
+    """Desktop pop-up, best effort and non-blocking, no extra packages: a toast via
+    PowerShell on Windows, osascript on macOS, notify-send on Linux (if installed)."""
+    if sys.platform == "darwin":
+        # Text goes in through the environment, so no AppleScript quoting is needed.
+        script = 'display notification (system attribute "WD_BODY") with title (system attribute "WD_TITLE")'
+        _spawn(["osascript", "-e", script], dict(os.environ, WD_TITLE=title, WD_BODY=body))
+        return
     if sys.platform != "win32":
+        if shutil.which("notify-send"):
+            _spawn(["notify-send", "--app-name=A1 Watchdog", "--", title, body])
         return
     ps = (
         "$x=[Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime]"
@@ -105,9 +114,13 @@ def notify(title: str, body: str) -> None:
         ".Show([Windows.UI.Notifications.ToastNotification]::new($x))"
     )
     env = dict(os.environ, WD_TITLE=title, WD_BODY=body)  # passed via env: no quoting issues
+    _spawn(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], env)
+
+
+def _spawn(args: list[str], env: dict | None = None) -> None:
     try:
-        subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
-                         env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except OSError as e:
         log.warning("desktop notification failed: %s", e)
