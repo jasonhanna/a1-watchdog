@@ -1,0 +1,21 @@
+{
+    "type": "filament",
+    "name": "Generic PETG - Reliable",
+    "inherits": "Generic PETG @BBL A1",
+    "from": "User",
+    "is_custom_defined": "0",
+    "version": "2.7.0.8",
+    "filament_id": "GFG99",
+    "filament_settings_id": [
+        "Generic PETG - Reliable"
+    ],
+    "filament_extruder_variant": [
+        "Direct Drive Standard"
+    ],
+    "full_fan_speed_layer": [
+        "5"
+    ],
+    "slow_down_layer_time": [
+        "14"
+    ]
+}

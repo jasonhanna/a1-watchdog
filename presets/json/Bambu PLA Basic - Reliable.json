@@ -1,0 +1,27 @@
+{
+    "type": "filament",
+    "name": "Bambu PLA Basic - Reliable",
+    "inherits": "Bambu PLA Basic @BBL A1",
+    "from": "User",
+    "is_custom_defined": "0",
+    "version": "2.7.0.8",
+    "filament_id": "GFA00",
+    "filament_settings_id": [
+        "Bambu PLA Basic - Reliable"
+    ],
+    "filament_extruder_variant": [
+        "Direct Drive Standard"
+    ],
+    "nozzle_temperature_initial_layer": [
+        "225"
+    ],
+    "close_fan_the_first_x_layers": [
+        "2"
+    ],
+    "full_fan_speed_layer": [
+        "4"
+    ],
+    "slow_down_layer_time": [
+        "8"
+    ]
+}

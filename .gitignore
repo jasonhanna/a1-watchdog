@@ -1,0 +1,12 @@
+.venv/
+config.toml
+captures/
+__pycache__/
+*.pyc
+footage-upload/node_modules/
+footage-upload/.wrangler/
+footage-upload/.dev.vars
+footage-upload/.bak-*/
+*.onnx
+*.pt
+*.pth

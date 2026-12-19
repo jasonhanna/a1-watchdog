@@ -1,0 +1,24 @@
+{
+    "type": "filament",
+    "name": "Bambu PETG Translucent - Reliable",
+    "inherits": "Bambu PETG Translucent @BBL A1",
+    "from": "User",
+    "is_custom_defined": "0",
+    "version": "2.7.0.8",
+    "filament_id": "GFG01",
+    "filament_settings_id": [
+        "Bambu PETG Translucent - Reliable"
+    ],
+    "filament_extruder_variant": [
+        "Direct Drive Standard"
+    ],
+    "textured_plate_temp_initial_layer": [
+        "75"
+    ],
+    "hot_plate_temp_initial_layer": [
+        "75"
+    ],
+    "slow_down_layer_time": [
+        "12"
+    ]
+}

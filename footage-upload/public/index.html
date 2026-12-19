@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Share your A1 camera clips · print-failure detector</title>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+<style>
+  :root { --bg:#f6f6f3; --card:#fff; --ink:#1d1d1b; --mute:#66665f; --line:#e0e0da; --accent:#1f7a4d; --bad:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151514; --card:#1f1f1d; --ink:#ececE6; --mute:#a3a39b; --line:#34342f; --accent:#4cc38a; --bad:#ff8a80; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:1.6rem; line-height:1.25; margin:0 0 8px; }
+  .lede { color:var(--mute); margin:0 0 24px; }
+  figure { margin:0 0 16px; } figure img { width:100%; height:auto; display:block; border-radius:10px; border:1px solid var(--line); }
+  figcaption { color:var(--mute); font-size:.85rem; margin-top:6px; }
+  .kicker { color:var(--mute); font-size:.9rem; margin:0 0 6px; }
+  a { color:var(--accent); }
+  .card p { margin:0 0 10px; } .card p:last-child { margin-bottom:0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:16px; }
+  h2 { font-size:1.05rem; margin:0 0 10px; }
+  .step { color:var(--accent); font-weight:700; margin-right:6px; }
+  ul { margin:0; padding-left:20px; } li { margin:4px 0; }
+  .q { display:block; font-weight:600; margin:18px 0 8px; }
+  label.f { display:block; font-weight:600; margin:14px 0 6px; font-size:.95rem; }
+  .opt { font-weight:400; color:var(--mute); }
+  input[type=text], textarea { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font:inherit; }
+  textarea { min-height:80px; resize:vertical; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  .pill { flex:1; min-width:120px; position:relative; }
+  .pill input { position:absolute; opacity:0; }
+  .pill span { display:block; text-align:center; padding:10px; border:1px solid var(--line); border-radius:8px; cursor:pointer; font-weight:500; }
+  .pill input:checked + span { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+  .pill input:focus-visible + span { outline:2px solid var(--accent); outline-offset:2px; }
+  .drop { border:2px dashed var(--line); border-radius:10px; padding:26px 16px; text-align:center; color:var(--mute); }
+  .drop.over { border-color:var(--accent); }
+  .drop.has { border-style:solid; border-color:var(--accent); color:var(--ink); }
+  .drop .big { font-size:1.05rem; color:var(--ink); font-weight:600; }
+  .btns { display:flex; gap:10px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+  .ghost { background:transparent; color:var(--accent); border:1px solid var(--accent); width:auto; margin:0; padding:9px 16px; }
+  .checks { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:6px 12px; }
+  .checks label { font-weight:400; display:flex; gap:8px; align-items:center; }
+  details summary { cursor:pointer; font-weight:600; color:var(--accent); }
+  .consent { display:flex; gap:10px; align-items:flex-start; margin-top:20px; }
+  .consent input { margin-top:4px; width:18px; height:18px; flex:none; }
+  button { font:600 1rem system-ui,sans-serif; border-radius:8px; cursor:pointer; }
+  #go { width:100%; margin-top:20px; padding:13px; border:0; background:var(--accent); color:#fff; }
+  button:disabled { opacity:.5; cursor:default; }
+  .hint { color:var(--mute); font-size:.88rem; margin-top:6px; }
+  .bar { height:10px; background:var(--line); border-radius:5px; overflow:hidden; margin-top:16px; }
+  .bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .2s; }
+  #msg { margin-top:12px; min-height:1.5em; }
+  #msg.err { color:var(--bad); } #msg.ok { color:var(--accent); font-weight:600; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">A1 Print Watchdog · open-source project by <a href="https://github.com/jasonhanna" target="_blank" rel="noopener">@jasonhanna</a></p>
+  <h1>Share your A1 camera clips to train a free print-failure detector</h1>
+  <figure class="hero"><img src="/img/header.jpg" alt="View from the A1's built-in camera: a failed print turned into a tangle of spaghetti across the bed"><figcaption>One of my failed prints, seen by the A1's own camera.</figcaption></figure>
+  <p class="lede">You don't need to find the moment it failed. Dropping in your SD card's camera folder takes about two minutes.</p>
+
+  <div class="card">
+    <h2>Who's behind this, and why</h2>
+    <p>Hi, I'm Jason, an A1 owner. A failed print I didn't catch turned into spaghetti, wrapped the hotend and ruined a nozzle. The printer kept going without noticing, so I'm building <b>A1 Print Watchdog</b>: a free program that runs on your own PC, watches the A1's built-in camera over your home network, and pauses the print when it sees spaghetti or parts breaking loose. No cloud and no subscription. It's open source: <a href="https://github.com/jasonhanna/a1-watchdog" target="_blank" rel="noopener">github.com/jasonhanna/a1-watchdog</a>.</p>
+    <p>It already catches failures on my own prints. To catch them on <i>yours</i>, it needs to see failures on lots of different printers, objects, filaments and lighting. That's what these clips are for.</p>
+    <figure><img src="/img/caught-it.jpg" alt="Two camera frames, a normal print and the same part torn loose 23 minutes later, with a chart of the watchdog's failure score rising to an alert"><figcaption>The watchdog spotting a part torn loose on my printer: the failure score climbs to an alert within minutes.</figcaption></figure>
+    <p class="hint">More background: <a href="https://www.reddit.com/r/BambuLab/comments/1ynyx39/a1_print_watchdog/" target="_blank" rel="noopener">my original post on r/BambuLab</a>.</p>
+  </div>
+
+  <div class="card">
+    <h2>What happens to your clips</h2>
+    <ul>
+      <li>They go to a private storage bucket that only I can access. Nothing is shown on this page.</li>
+      <li>They're used to train the watchdog's failure detector, which stays free and open source.</li>
+      <li>Later they'll be released as an open dataset (public domain, CC0) so anyone can build better failure detection. I'll remove any clip that shows people or private spaces before anything is published.</li>
+      <li>No account and no email needed. Besides the clips and your answers, the only thing recorded is the country the upload came from.</li>
+      <li>Changed your mind? You'll get an upload ID at the end; <a href="https://github.com/jasonhanna/a1-watchdog/issues" target="_blank" rel="noopener">open an issue</a> with it and I'll delete those clips.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Where the clips are</h2>
+    <ul>
+      <li>With the printer idle, take out its microSD card and put it in your computer.</li>
+      <li><b><code>ipcam</code> folder:</b> raw camera recordings, the most useful. They're large (about 135 MB per 10 minutes), and the printer only keeps about the last 26 hours of printing, overwriting the oldest first. Send the whole folder, ideally soon after a failure.</li>
+      <li><b><code>timelapse</code> folder:</b> whole-print timelapses, usually small. Send the whole folder.</li>
+      <li>Please skip clips that show people or private rooms behind the printer.</li>
+    </ul>
+  </div>
+
+  <form id="f" class="card" novalidate>
+    <h2><span class="step">1</span>Add your clips</h2>
+    <div id="drop" class="drop">
+      <div class="big" id="dropText">Drop the <code>ipcam</code> or <code>timelapse</code> folder here</div>
+      <div id="dropSub">or pick files</div>
+      <div class="btns">
+        <button type="button" class="ghost" id="pickFolder">Choose a folder</button>
+        <button type="button" class="ghost" id="pickFiles">Choose files</button>
+      </div>
+    </div>
+    <input id="folderIn" type="file" webkitdirectory multiple hidden>
+    <input id="filesIn" type="file" accept="video/*,.mp4,.mov,.avi,.mkv,.webm" multiple hidden>
+    <div class="hint" id="limits"></div>
+
+    <h2 style="margin-top:24px"><span class="step">2</span>Two quick questions</h2>
+    <span class="q">Which printer?</span>
+    <div class="row">
+      <label class="pill"><input type="radio" name="printer" value="A1"><span>A1</span></label>
+      <label class="pill"><input type="radio" name="printer" value="A1 mini"><span>A1 mini</span></label>
+      <label class="pill"><input type="radio" name="printer" value="other"><span>Other Bambu</span></label>
+    </div>
+    <span class="q">Did any of these prints fail?</span>
+    <div class="row">
+      <label class="pill"><input type="radio" name="outcome" value="some_failed"><span>Yes, at least one</span></label>
+      <label class="pill"><input type="radio" name="outcome" value="all_good"><span>No, all fine</span></label>
+      <label class="pill"><input type="radio" name="outcome" value="not_sure"><span>Not sure</span></label>
+    </div>
+
+    <details style="margin-top:20px">
+      <summary>Want to help more? (optional)</summary>
+      <label class="f" for="note">Which prints failed, and roughly how far in? <span class="opt">(e.g. "the Benchy on Aug 12 evening, about 40% in". Dates help us find it; minutes, % or layer is a bonus)</span></label>
+      <textarea id="note" maxlength="2000"></textarea>
+      <span class="q" style="font-size:.95rem">What went wrong?</span>
+      <div class="checks">
+        <label><input type="checkbox" name="ft" value="spaghetti"> Spaghetti</label>
+        <label><input type="checkbox" name="ft" value="part_came_loose"> Part came loose</label>
+        <label><input type="checkbox" name="ft" value="nozzle_blob"> Blob on nozzle</label>
+        <label><input type="checkbox" name="ft" value="layer_shift"> Layer shift</label>
+        <label><input type="checkbox" name="ft" value="warping"> Warping</label>
+        <label><input type="checkbox" name="ft" value="other"> Something else</label>
+      </div>
+      <label class="f" for="filament">Filament colors and types <span class="opt">(e.g. "black PLA, white PETG")</span></label>
+      <input id="filament" type="text" maxlength="100">
+      <label class="f" for="credit_name">Name for the thank-you list <span class="opt">(e.g. your Reddit or forum username)</span></label>
+      <input id="credit_name" type="text" maxlength="80">
+    </details>
+
+    <h2 style="margin-top:24px"><span class="step">3</span>Upload</h2>
+    <label class="consent"><input id="consent" type="checkbox"><span id="consentText"></span></label>
+    <div id="ts" style="margin-top:16px"></div>
+    <button id="go" type="submit">Upload</button>
+    <div class="bar" id="bar" hidden><i></i></div>
+    <div id="msg" role="status" aria-live="polite"></div>
+  </form>
+  <p class="hint">A1 Print Watchdog is an independent community project, not affiliated with or endorsed by Bambu Lab. Questions: <a href="https://github.com/jasonhanna/a1-watchdog/issues" target="_blank" rel="noopener">GitHub issues</a>.</p>
+</main>
+<script>
+const CONSENT = {
+  "CC0-1.0": { v: "cc0-2", html: 'These clips are mine to share. I release them under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a> (public domain), so they can be used to train this failure detector and be published as part of an open dataset.' },
+  "CC-BY-4.0": { v: "ccby-2", html: 'These clips are mine to share. I license them under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, so they can be used to train this failure detector and be published as part of an open dataset, credited to the name above (or anonymously if blank).' },
+};
+const VIDEO = /\.(mp4|mov|avi|mkv|webm)$/i;
+const $ = (id) => document.getElementById(id);
+let cfg, tsId, files = [], skipped = 0, busy = false;
+const msg = (t, cls = "") => { $("msg").textContent = t; $("msg").className = cls; };
+const radio = (n) => (document.querySelector(`input[name=${n}]:checked`) || {}).value;
+const mb = (b) => b >= 1073741824 ? (b / 1073741824).toFixed(1) + " GB" : Math.round(b / 1048576) + " MB";
+
+fetch("/api/config").then(r => r.json()).then(c => {
+  cfg = c;
+  $("limits").textContent = `Videos only (.mp4, .avi, .mov, .mkv). Other files in the folder are ignored. Up to ${mb(c.maxBatchBytes)} and ${c.maxFiles} files per upload, ${mb(c.maxBytes)} per file. You can come back and upload more.`;
+  $("consentText").innerHTML = (CONSENT[c.license] || CONSENT["CC0-1.0"]).html;
+  const render = () => window.turnstile ? (tsId = turnstile.render("#ts", { sitekey: c.sitekey })) : setTimeout(render, 200);
+  render();
+});
+
+function setFiles(list) {
+  const seen = new Set(files.map(f => f.path + f.file.size));
+  for (const { file, path } of list) {
+    if (!VIDEO.test(file.name)) { skipped++; continue; }
+    if (cfg && file.size > cfg.maxBytes) { skipped++; continue; }
+    if (file.size < 10240) { skipped++; continue; }
+    if (seen.has(path + file.size)) continue;
+    seen.add(path + file.size); files.push({ file, path });
+  }
+  const total = files.reduce((a, f) => a + f.file.size, 0);
+  $("drop").classList.toggle("has", files.length > 0);
+  $("dropText").textContent = files.length ? `${files.length} video${files.length > 1 ? "s" : ""}, ${mb(total)}` : "No videos found there";
+  $("dropSub").textContent = (skipped ? `${skipped} other or oversized file${skipped > 1 ? "s" : ""} ignored. ` : "") + (files.length ? "Add more, or carry on below." : "Try the ipcam or timelapse folder.");
+  if (cfg && total > cfg.maxBatchBytes) msg(`That's ${mb(total)}, over the ${mb(cfg.maxBatchBytes)} limit per upload. Please pick fewer days and upload the rest afterwards.`, "err");
+  else if (cfg && files.length > cfg.maxFiles) msg(`That's ${files.length} files, over the ${cfg.maxFiles} limit per upload. Please split it up.`, "err");
+  else msg("");
+}
+
+async function walk(entry, out) {
+  if (entry.isFile) { await new Promise(res => entry.file(f => { out.push({ file: f, path: entry.fullPath }); res(); }, res)); return; }
+  if (entry.isDirectory) {
+    const reader = entry.createReader();
+    for (;;) {
+      const batch = await new Promise(res => reader.readEntries(res, () => res([])));
+      if (!batch.length) break;
+      for (const e of batch) await walk(e, out);
+    }
+  }
+}
+
+$("pickFolder").onclick = () => $("folderIn").click();
+$("pickFiles").onclick = () => $("filesIn").click();
+$("folderIn").onchange = () => { setFiles([...$("folderIn").files].map(f => ({ file: f, path: f.webkitRelativePath || f.name }))); $("folderIn").value = ""; };
+$("filesIn").onchange = () => { setFiles([...$("filesIn").files].map(f => ({ file: f, path: f.name }))); $("filesIn").value = ""; };
+const drop = $("drop");
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = async (e) => {
+  e.preventDefault(); drop.classList.remove("over");
+  const out = [], items = [...(e.dataTransfer.items || [])];
+  const entries = items.map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if (entries.length) { $("dropText").textContent = "Reading folder…"; for (const en of entries) await walk(en, out); }
+  else for (const f of e.dataTransfer.files) out.push({ file: f, path: f.name });
+  setFiles(out);
+};
+window.addEventListener("beforeunload", (e) => { if (busy) { e.preventDefault(); e.returnValue = ""; } });
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { const err = new Error(d.error || `Upload failed (${r.status}).`); err.status = r.status; throw err; }
+  return d;
+}
+const post = (path, body) => api(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+async function retry(fn, tries = 5) {
+  for (let i = 1; ; i++) {
+    try { return await fn(); }
+    catch (e) { if (i >= tries || (e.status && e.status < 500 && e.status !== 429)) throw e; await new Promise(r => setTimeout(r, 3000 * i)); }
+  }
+}
+
+$("f").onsubmit = async (e) => {
+  e.preventDefault();
+  if (busy) return;
+  if (!files.length) return msg("Add a folder or some video files first.", "err");
+  if (!radio("printer")) return msg("Pick which printer the clips are from.", "err");
+  if (!radio("outcome")) return msg("Say whether any of these prints failed.", "err");
+  if (!$("consent").checked) return msg("Please tick the consent box.", "err");
+  const ts = window.turnstile && turnstile.getResponse(tsId);
+  if (!ts) return msg("Please wait for the human check to finish.", "err");
+
+  busy = true; $("go").disabled = true; $("bar").hidden = false;
+  const bar = $("bar").firstElementChild; bar.style.width = "0";
+  const total = files.reduce((a, f) => a + f.file.size, 0);
+  let sent = 0, ok = 0, bad = 0, batchToken;
+  try {
+    msg("Starting…");
+    const b = await post("/api/batch", {
+      turnstile: ts,
+      files: files.map(f => ({ name: f.file.name, path: f.path, size: f.file.size, lastModified: f.file.lastModified })),
+      meta: {
+        printer: radio("printer"), outcome: radio("outcome"), note: $("note").value,
+        failure_types: [...document.querySelectorAll("input[name=ft]:checked")].map(x => x.value),
+        filament: $("filament").value, credit_name: $("credit_name").value,
+        consent: true, consent_version: (CONSENT[cfg.license] || CONSENT["CC0-1.0"]).v,
+      } });
+    batchToken = b.batchToken; const uploadId = b.uploadId;
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i].file;
+      msg(`Uploading ${i + 1} of ${files.length}: ${file.name}`);
+      let token;
+      try {
+        const s = await retry(() => post("/api/start", { batchToken, n: i + 1 }));
+        token = s.token;
+        const parts = [];
+        for (let n = 1; n <= s.parts; n++) {
+          const blob = file.slice((n - 1) * s.partSize, Math.min(n * s.partSize, file.size));
+          parts.push(await retry(() => api(`/api/part?n=${n}`, { method: "PUT", headers: { "x-upload-token": token }, body: blob })));
+          bar.style.width = `${Math.min(100, Math.round(100 * (sent + Math.min(n * s.partSize, file.size)) / total))}%`;
+        }
+        await retry(() => post("/api/complete", { token, parts }));
+        ok++;
+      } catch (err) {
+        if (err.status === 403 || err.status === 429 && !token) throw err;
+        bad++;
+        if (token) post("/api/abort", { token }).catch(() => {});
+      }
+      sent += file.size;
+      bar.style.width = `${Math.round(100 * sent / total)}%`;
+    }
+    await retry(() => post("/api/finish", { batchToken }));
+    msg(`Thank you! ${ok} clip${ok === 1 ? "" : "s"} received${bad ? `, ${bad} skipped (not readable as video)` : ""}. Your upload ID is ${uploadId}: keep it if you ever want these clips removed. You can upload more anytime.`, "ok");
+    files = []; skipped = 0; $("drop").classList.remove("has");
+    $("dropText").innerHTML = "Drop the <code>ipcam</code> or <code>timelapse</code> folder here"; $("dropSub").textContent = "or pick files";
+  } catch (err) {
+    msg(err.message + (ok ? ` (${ok} clip${ok === 1 ? " was" : "s were"} already received.)` : ""), "err");
+    if (batchToken) post("/api/finish", { batchToken }).catch(() => {});
+  } finally {
+    busy = false; $("go").disabled = false;
+    if (window.turnstile) turnstile.reset(tsId);
+  }
+};
+</script>
+</body>
+</html>

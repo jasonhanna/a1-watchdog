@@ -1,0 +1,45 @@
+# Copy this file to config.toml (which is gitignored) and fill it in.
+# On the A1: Settings -> LAN Only / Developer Mode shows the IP and access code.
+# The serial number is under Settings -> Device (or in Bambu Studio > Device).
+
+[printer]
+host = "192.168.1.50"
+serial = "03919A000000000"
+access_code = "12345678"
+port = 8883
+
+# Optional. Region of the camera frame the failure detector looks at,
+# as [x1, y1, x2, y2] in pixels of the 1536x1080 frame. Default covers the
+# bed and the space above it, and skips the purge-scrap area at the bottom.
+# Check it with: python -m watchdog crop-preview
+# Use roi = "full" to score the whole frame.
+[detector]
+roi = [0, 0, 1536, 560]
+
+# Optional. Outline of the build plate when the bed is parked (after a print
+# finishes or is stopped), used by the "is the bed clear?" check.
+# Check it with: python -m watchdog bed-reference --preview
+# [bed_check]
+# plate = [[590, 338], [1325, 332], [1440, 490], [1460, 800], [140, 725], [200, 630], [440, 415]]
+
+[guard]
+# Pause the print automatically when a failure is detected (smoothed score
+# reaches the pause level). Never stops/cancels a print. false = alerts only.
+auto_pause = false
+# Save every camera frame while printing to captures/guard/<run>/frames/
+# (training data; ~160 MB per hour of printing).
+save_frames = false
+# Also treat a sustained ~2-minute average score at or above this
+# as a failure. Catches failures the detector only sees in every other frame.
+# 0 = off. 0.38 was tuned on two real failures (see docs/detector-plan.md).
+# slow_pause_level = 0.38
+# Also score each frame with our own trained model (<data_dir>/models/
+# a1-failure-resnet18.onnx), WATCH ONLY: logged to scores.csv ("ours") and
+# drawn as a dashed line on the app's chart. It never pauses or alerts.
+shadow_model = true
+
+[paths]
+# Where camera captures, guard logs/evidence and the bed reference are kept.
+# Default: the project's captures/ folder. Put it outside OneDrive/Dropbox:
+# saving frames uses ~170 MB per hour of printing.
+# data_dir = "C:/Users/you/a1-watchdog-data"
