@@ -52,6 +52,18 @@
   .bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .2s; }
   #msg { margin-top:12px; min-height:1.5em; }
   #msg.err { color:var(--bad); } #msg.ok { color:var(--accent); font-weight:600; }
+  .fbox { margin-top:12px; }
+  .fhead { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:.9rem; color:var(--mute); }
+  .files { list-style:none; padding:0; margin:6px 0 0; border:1px solid var(--line); border-radius:8px; }
+  .files li { display:flex; align-items:center; gap:10px; padding:7px 10px; margin:0; border-top:1px solid var(--line); font-size:.9rem; }
+  .files li:first-child { border-top:0; }
+  .files .fn { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .files .fs { color:var(--mute); white-space:nowrap; }
+  .files .st { white-space:nowrap; color:var(--mute); }
+  .files .st.done { color:var(--accent); font-weight:600; } .files .st.bad { color:var(--bad); }
+  .link { background:none; border:0; padding:2px 4px; color:var(--accent); font:inherit; font-size:.88rem; text-decoration:underline; cursor:pointer; }
+  .files .link { color:var(--mute); }
+  .link:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -101,6 +113,11 @@
         <button type="button" class="ghost" id="pickFolder">Choose a folder</button>
         <button type="button" class="ghost" id="pickFiles">Choose files</button>
       </div>
+    </div>
+    <div class="fbox" id="fileBox" hidden>
+      <div class="fhead"><span id="fileSum" role="status" aria-live="polite"></span><button type="button" class="link" id="clearAll">Clear all</button></div>
+      <ul class="files" id="fileList" aria-label="Selected videos"></ul>
+      <button type="button" class="link" id="showAll" hidden></button>
     </div>
     <input id="folderIn" type="file" webkitdirectory multiple hidden>
     <input id="filesIn" type="file" accept="video/*,.mp4,.mov,.avi,.mkv,.webm" multiple hidden>
@@ -155,10 +172,72 @@ const CONSENT = {
 };
 const VIDEO = /\.(mp4|mov|avi|mkv|webm)$/i;
 const $ = (id) => document.getElementById(id);
-let cfg, tsId, files = [], skipped = 0, busy = false;
+let cfg, tsId, files = [], skipped = 0, busy = false, finished = false, showAll = false;
+const SHOW = 8;
 const msg = (t, cls = "") => { $("msg").textContent = t; $("msg").className = cls; };
 const radio = (n) => (document.querySelector(`input[name=${n}]:checked`) || {}).value;
 const mb = (b) => b >= 1073741824 ? (b / 1073741824).toFixed(1) + " GB" : Math.round(b / 1048576) + " MB";
+const size = (b) => b < 1048576 ? Math.max(1, Math.round(b / 1024)) + " KB" : b < 10485760 ? (b / 1048576).toFixed(1) + " MB" : mb(b);
+const STATE = { waiting: ["Waiting", ""], done: ["\u2713 Received", "done"], skipped: ["Skipped", "bad"] };
+
+function setStatus(f) {
+  if (!f.stEl) return;
+  let [t, cls] = STATE[f.state] || ["", ""];
+  if (f.state === "uploading") t = `Uploading ${f.pct || 0}%`;
+  if (f.state === "skipped" && f.reason) t = `Skipped: ${f.reason}`;
+  f.stEl.textContent = t; f.stEl.className = "st " + cls;
+}
+
+function renderList() {
+  const ul = $("fileList"); ul.replaceChildren();
+  for (const f of files) f.stEl = null;
+  $("fileBox").hidden = !files.length;
+  const shown = showAll ? files : files.slice(0, SHOW);
+  for (const f of shown) {
+    const li = document.createElement("li");
+    const name = document.createElement("span"); name.className = "fn"; name.textContent = f.path; li.append(name);
+    const sz = document.createElement("span"); sz.className = "fs"; sz.textContent = size(f.file.size); li.append(sz);
+    const st = document.createElement("span"); f.stEl = st; li.append(st); setStatus(f);
+    if (!busy && !finished) {
+      const rm = document.createElement("button"); rm.type = "button"; rm.className = "link"; rm.textContent = "remove";
+      rm.setAttribute("aria-label", "Remove " + f.path);
+      rm.onclick = () => { files.splice(files.indexOf(f), 1); refresh(); $(files.length ? "clearAll" : "pickFiles").focus(); };
+      li.append(rm);
+    }
+    ul.append(li);
+  }
+  const more = files.length - SHOW;
+  $("showAll").hidden = more <= 0;
+  $("showAll").textContent = showAll ? "Show fewer" : `Show all ${files.length}`;
+  $("clearAll").hidden = busy;
+  $("clearAll").textContent = finished ? "Clear list" : "Clear all";
+}
+
+function refresh() {
+  const total = files.reduce((a, f) => a + f.file.size, 0);
+  if (finished) {
+    const ok = files.filter(f => f.state === "done").length, bad = files.length - ok;
+    $("fileSum").textContent = `Uploaded: ${ok} received${bad ? `, ${bad} skipped` : ""}`;
+  } else {
+    $("fileSum").textContent = files.length ? `${files.length} video${files.length > 1 ? "s" : ""} selected, ${size(total)}` : "";
+    $("drop").classList.toggle("has", files.length > 0);
+    $("dropText").textContent = files.length ? `${files.length} video${files.length > 1 ? "s" : ""}, ${size(total)}` : "No videos found there";
+    $("dropSub").textContent = (skipped ? `${skipped} other or oversized file${skipped > 1 ? "s" : ""} ignored. ` : "") + (files.length ? "Add more, or carry on below." : "Try the ipcam or timelapse folder.");
+    if (cfg && total > cfg.maxBatchBytes) msg(`That's ${mb(total)}, over the ${mb(cfg.maxBatchBytes)} limit per upload. Please pick fewer days and upload the rest afterwards.`, "err");
+    else if (cfg && files.length > cfg.maxFiles) msg(`That's ${files.length} files, over the ${cfg.maxFiles} limit per upload. Please split it up.`, "err");
+    else msg("");
+  }
+  renderList();
+}
+
+function resetDrop() {
+  files = []; skipped = 0; finished = false; showAll = false;
+  $("drop").classList.remove("has");
+  $("dropText").innerHTML = "Drop the <code>ipcam</code> or <code>timelapse</code> folder here"; $("dropSub").textContent = "or pick files";
+  $("fileSum").textContent = ""; renderList();
+}
+$("clearAll").onclick = () => { if (!busy) { resetDrop(); msg(""); } };
+$("showAll").onclick = () => { showAll = !showAll; renderList(); };
 
 fetch("/api/config").then(r => r.json()).then(c => {
   cfg = c;
@@ -169,6 +248,8 @@ fetch("/api/config").then(r => r.json()).then(c => {
 });
 
 function setFiles(list) {
+  if (busy) return;
+  if (finished) { resetDrop(); msg(""); }
   const seen = new Set(files.map(f => f.path + f.file.size));
   for (const { file, path } of list) {
     if (!VIDEO.test(file.name)) { skipped++; continue; }
@@ -177,13 +258,7 @@ function setFiles(list) {
     if (seen.has(path + file.size)) continue;
     seen.add(path + file.size); files.push({ file, path });
   }
-  const total = files.reduce((a, f) => a + f.file.size, 0);
-  $("drop").classList.toggle("has", files.length > 0);
-  $("dropText").textContent = files.length ? `${files.length} video${files.length > 1 ? "s" : ""}, ${mb(total)}` : "No videos found there";
-  $("dropSub").textContent = (skipped ? `${skipped} other or oversized file${skipped > 1 ? "s" : ""} ignored. ` : "") + (files.length ? "Add more, or carry on below." : "Try the ipcam or timelapse folder.");
-  if (cfg && total > cfg.maxBatchBytes) msg(`That's ${mb(total)}, over the ${mb(cfg.maxBatchBytes)} limit per upload. Please pick fewer days and upload the rest afterwards.`, "err");
-  else if (cfg && files.length > cfg.maxFiles) msg(`That's ${files.length} files, over the ${cfg.maxFiles} limit per upload. Please split it up.`, "err");
-  else msg("");
+  refresh();
 }
 
 async function walk(entry, out) {
@@ -232,6 +307,7 @@ async function retry(fn, tries = 5) {
 $("f").onsubmit = async (e) => {
   e.preventDefault();
   if (busy) return;
+  if (finished) return msg("These clips are already uploaded. Add new files to upload more.", "err");
   if (!files.length) return msg("Add a folder or some video files first.", "err");
   if (!radio("printer")) return msg("Pick which printer the clips are from.", "err");
   if (!radio("outcome")) return msg("Say whether any of these prints failed.", "err");
@@ -240,6 +316,8 @@ $("f").onsubmit = async (e) => {
   if (!ts) return msg("Please wait for the human check to finish.", "err");
 
   busy = true; $("go").disabled = true; $("bar").hidden = false;
+  for (const f of files) { f.state = "waiting"; f.pct = 0; f.reason = ""; }
+  renderList();
   const bar = $("bar").firstElementChild; bar.style.width = "0";
   const total = files.reduce((a, f) => a + f.file.size, 0);
   let sent = 0, ok = 0, bad = 0, batchToken;
@@ -256,7 +334,8 @@ $("f").onsubmit = async (e) => {
       } });
     batchToken = b.batchToken; const uploadId = b.uploadId;
     for (let i = 0; i < files.length; i++) {
-      const file = files[i].file;
+      const file = files[i].file, fe = files[i];
+      fe.state = "uploading"; fe.pct = 0; setStatus(fe);
       msg(`Uploading ${i + 1} of ${files.length}: ${file.name}`);
       let token;
       try {
@@ -266,13 +345,14 @@ $("f").onsubmit = async (e) => {
         for (let n = 1; n <= s.parts; n++) {
           const blob = file.slice((n - 1) * s.partSize, Math.min(n * s.partSize, file.size));
           parts.push(await retry(() => api(`/api/part?n=${n}`, { method: "PUT", headers: { "x-upload-token": token }, body: blob })));
+          fe.pct = Math.round(100 * Math.min(n * s.partSize, file.size) / file.size); setStatus(fe);
           bar.style.width = `${Math.min(100, Math.round(100 * (sent + Math.min(n * s.partSize, file.size)) / total))}%`;
         }
         await retry(() => post("/api/complete", { token, parts }));
-        ok++;
+        ok++; fe.state = "done"; setStatus(fe);
       } catch (err) {
         if (err.status === 403 || err.status === 429 && !token) throw err;
-        bad++;
+        bad++; fe.state = "skipped"; fe.reason = err.status && err.status < 500 ? "doesn't look like a video" : "upload failed"; setStatus(fe);
         if (token) post("/api/abort", { token }).catch(() => {});
       }
       sent += file.size;
@@ -280,13 +360,17 @@ $("f").onsubmit = async (e) => {
     }
     await retry(() => post("/api/finish", { batchToken }));
     msg(`Thank you! ${ok} clip${ok === 1 ? "" : "s"} received${bad ? `, ${bad} skipped (not readable as video)` : ""}. Your upload ID is ${uploadId}: keep it if you ever want these clips removed. You can upload more anytime.`, "ok");
-    files = []; skipped = 0; $("drop").classList.remove("has");
-    $("dropText").innerHTML = "Drop the <code>ipcam</code> or <code>timelapse</code> folder here"; $("dropSub").textContent = "or pick files";
+    finished = true; skipped = 0; $("drop").classList.remove("has");
+    $("dropText").innerHTML = "Drop the <code>ipcam</code> or <code>timelapse</code> folder here to upload more"; $("dropSub").textContent = "or pick files";
+    refresh();
   } catch (err) {
     msg(err.message + (ok ? ` (${ok} clip${ok === 1 ? " was" : "s were"} already received.)` : ""), "err");
     if (batchToken) post("/api/finish", { batchToken }).catch(() => {});
+    for (const f of files) if (f.state === "waiting" || f.state === "uploading") { f.state = "skipped"; f.reason = "not sent"; }
+    if (ok) finished = true;
   } finally {
     busy = false; $("go").disabled = false;
+    renderList(); if (finished) { const m = $("msg").textContent, c = $("msg").className; refresh(); msg(m, c); }
     if (window.turnstile) turnstile.reset(tsId);
   }
 };
